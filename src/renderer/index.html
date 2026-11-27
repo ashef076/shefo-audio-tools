@@ -1,0 +1,125 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' file:; img-src 'self' data:; style-src 'self' 'unsafe-inline';" />
+  <title>أدوات شيفو الصوتية</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <g fill="currentColor">
+              <rect x="2" y="9" width="2.4" height="6" rx="1.2"/>
+              <rect x="6.4" y="5" width="2.4" height="14" rx="1.2"/>
+              <rect x="10.8" y="2.5" width="2.4" height="19" rx="1.2"/>
+              <rect x="15.2" y="6.5" width="2.4" height="11" rx="1.2"/>
+              <rect x="19.6" y="9.5" width="2.4" height="5" rx="1.2"/>
+            </g>
+          </svg>
+        </div>
+        <div class="titles">
+          <h1>أدوات شيفو الصوتية</h1>
+          <p>تنظيف الصوت وقص السكتات</p>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab on" data-tab="clean">تنظيف الصوت</button>
+        <button class="tab" data-tab="cut">قص السكتات</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="drop" class="dropzone">
+        <div class="dropbox">
+          <div class="dropicon">🎧</div>
+          <h2>هات الملف هنا</h2>
+          <p class="muted">اسحب الملف وارميه في الشاشة، أو اختار من الجهاز</p>
+          <p class="formats">MP3 · WAV · M4A · AAC · FLAC · MP4 · MOV · MKV</p>
+          <button id="pickBtn" class="btn primary big">اختار ملف</button>
+        </div>
+      </section>
+
+      <section id="workspace" class="workspace hidden">
+        <div class="filebar">
+          <div class="finfo">
+            <span id="fileName" class="fname">—</span>
+            <span id="fileMeta" class="muted small"></span>
+          </div>
+          <button id="changeBtn" class="btn ghost small">تغيير الملف</button>
+        </div>
+
+        <div class="wavewrap">
+          <canvas id="wave"></canvas>
+          <div class="legend"><span class="dot keep"></span> بيتحفظ <span class="dot cut"></span> بيتشال</div>
+        </div>
+
+        <div id="stats" class="stats"></div>
+
+        <div id="panel-clean" class="panel">
+          <div class="row">
+            <span class="label">قوة التنظيف</span>
+            <div class="seg" id="denoiseSeg">
+              <button data-v="8">خفيف</button>
+              <button data-v="14" class="on">متوسط</button>
+              <button data-v="22">قوي</button>
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" id="hp" checked /> <span>شيل الدوشة الغليظة (فلتر تحت 70 هرتز)</span></label>
+          <label class="check"><input type="checkbox" id="breaths" checked /> <span>خفّف النفس والسكتات القصيرة</span></label>
+          <label class="check"><input type="checkbox" id="norm" checked /> <span>وحّد مستوى الصوت (للمونتاج)</span></label>
+          <div class="row">
+            <span class="label">صيغة الحفظ</span>
+            <select id="cleanFmt">
+              <option value="wav">WAV (أحسن للمونتاج)</option>
+              <option value="mp3">MP3 (أخف للحفظ والإرسال)</option>
+            </select>
+          </div>
+          <p class="note">التنظيف بيشتغل على الملف كله بنفس القوة، فالصوت يفضل مية واحدة ومفيش هسهسة في السكتات. الحروف آخر الكلام مش بتتقص.</p>
+        </div>
+
+        <div id="panel-cut" class="panel hidden">
+          <div class="field">
+            <div class="flabel"><span>أقل سكتة تتشال</span><b id="minSilV">0.50 ث</b></div>
+            <input type="range" id="minSil" min="0.2" max="2" step="0.05" value="0.5" />
+          </div>
+          <div class="field">
+            <div class="flabel"><span>الراحة اللي تفضل بين الجمل</span><b id="keepGapV">0.25 ث</b></div>
+            <input type="range" id="keepGap" min="0.05" max="0.8" step="0.05" value="0.25" />
+          </div>
+          <div class="row">
+            <span class="label">صيغة الحفظ</span>
+            <select id="cutFmt">
+              <option value="same">نفس نوع الملف</option>
+              <option value="mp4">فيديو MP4</option>
+              <option value="wav">صوت WAV</option>
+              <option value="mp3">صوت MP3</option>
+            </select>
+          </div>
+          <label class="check"><input type="checkbox" id="cleanFirst" checked /> <span>نظّف الصوت الأول قبل القص</span></label>
+          <p class="note">بيقطع السكتات الطويلة بس، ويسيب راحة صغيرة بين الجمل. الحرف الأخير من الكلمة بيبقى معاه هامش، فمفيش كلام بيتقص.</p>
+        </div>
+
+        <div class="actions">
+          <button id="previewBtn" class="btn">معاينة</button>
+          <button id="exportBtn" class="btn primary">احفظ الملف</button>
+        </div>
+
+        <div id="result" class="result hidden">
+          <div id="playerWrap"></div>
+          <button id="revealBtn" class="btn ghost small">افتح مكان الملف</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <div class="progress"><div id="bar"></div></div>
+      <div class="statusline"><span id="status">جاهز</span><span id="ver" class="muted small"></span></div>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
