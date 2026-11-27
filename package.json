@@ -1,0 +1,38 @@
+{
+  "name": "shefo-audio-tools",
+  "version": "1.0.0",
+  "description": "Shefo Audio Tools - audio cleaner and silence cutter for Windows",
+  "main": "main.js",
+  "author": "Shefo",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --publish never",
+    "test:engine": "node test/engine-test.js"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.shefo.audiotools",
+    "productName": "Shefo Audio Tools",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "src/**/*", "package.json"],
+    "extraResources": [{ "from": "resources/bin", "to": "bin", "filter": ["**/*"] }],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "artifactName": "ShefoAudioTools-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Shefo Audio Tools",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}
