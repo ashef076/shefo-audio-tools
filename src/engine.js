@@ -190,9 +190,11 @@ function breathGaps(analysis, thr) {
     const ge = regions[i].start;
     const d = ge - gs;
     if (d < 0.12 || d > 0.9) continue;
-    let peak = -100;
-    for (const f of analysis.frames) { if (f.t >= gs && f.t < ge) peak = Math.max(peak, f.db); }
-    if (peak > analysis.noiseFloor + 4 && peak < thr + 2) out.push({ start: gs, end: ge });
+    let sum = 0, count = 0;
+    for (const f of analysis.frames) { if (f.t >= gs && f.t < ge) { sum += f.db; count++; } }
+    if (!count) continue;
+    const avg = sum / count;
+    if (avg > analysis.noiseFloor + 3 && avg < thr) out.push({ start: gs, end: ge });
   }
   return out;
 }
