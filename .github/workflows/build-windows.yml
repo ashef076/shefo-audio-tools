@@ -1,0 +1,71 @@
+name: build-windows
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Create app icon
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          $b64 = 'iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADW0lEQVR42u3dzVXjMBiG0aBDCVlRXfoI27TBSYEpgi0bYmJsS/ree7eTxRyjRz8zcnj7+Po8QarmESAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAAjefcI9va43X/7o/P14vkIIHHo//yADGyBEkf/ik9iBSg19C0FVgAQQPb0by8kAKNfAwIAASRP/xYBAYAAQAAgANhX0P8Eu5RGaAAupZG7BXIpjdAVwKU0rAAQuQL881JagUXAoT93BQi/lPa43Z///Rc/IAAc+gWQOv1POj5WzOuWAisAVgDiD/0CwKFfACAAHPoFAAIAAYAAoKYOl+Fc0iI0AG9mkbsFckmL0BXAm1nYApFirjNe6/g47IXqDf3pXsRpw45+DZSZ+Ef+mdoCEX3Ga0M9F4sA1c4AmP5HntoEQPQZTwDYAkHqGU8AWAFAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABIsNWXmvT9chQBYAWATpN39+/GEgDdRnDxb4arsUekNt8NyjYz1EvfbjLOpNYOeDSmf3uhYX+mbZznYvQXaOD5j2zxA7ZARB+LawYw9R6R2o77Z9BJ94jUdugWaHEpMPSpfwYwykncAoEAQAAgABAAG3DpUAAgAIuA6V8AGjD6BQDBAcQeCldcNh7wfrIAOKhbd1LKBhB+KJzxxZReyr4Qc75eXnoDod7UaIjbAkHqCnDyJhpWAIdCcleAvy8Fhr4AUjIAh2AQAAgAAYAAGOaQ7bAuABBA5CJg+hdAbgNGvwDgUH4/wF6LgEt4VgAZGP1WAEuBS3gCkAG2QCAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABgABAACAAEAAIAAQAAgABIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABAACAAGAAEAAIAAQAAgABACLvgHxKPUPJum3AAAAAABJRU5ErkJggg=='
+          [IO.File]::WriteAllBytes("$PWD/build/icon.png", [Convert]::FromBase64String($b64))
+
+      - name: Fetch ffmpeg (win64 static)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $url = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip'
+          Invoke-WebRequest -Uri $url -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ff -Force
+          $dir = Get-ChildItem ff -Directory | Select-Object -First 1
+          New-Item -ItemType Directory -Force -Path resources/bin | Out-Null
+          Copy-Item (Join-Path $dir.FullName 'bin/ffmpeg.exe') resources/bin/
+          Copy-Item (Join-Path $dir.FullName 'bin/ffprobe.exe') resources/bin/
+          Get-ChildItem resources/bin | Select-Object Name, Length
+          & ./resources/bin/ffmpeg.exe -hide_banner -version | Select-Object -First 1
+
+      - name: Build installer
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+
+      - name: Show output
+        shell: pwsh
+        run: Get-ChildItem dist | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shefo-audio-tools-installer
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Shefo Audio Tools v1.0.${{ github.run_number }}
+          body: |
+            نسخة ويندوز من أدوات شيفو الصوتية: تنظيف الصوت + قص السكتات.
+            نزّل ملف ShefoAudioTools-Setup وحمّله على الجهاز.
+          files: dist/*.exe
+          draft: false
+          prerelease: false
